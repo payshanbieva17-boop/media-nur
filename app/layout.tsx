@@ -10,7 +10,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
       <head>
-        <link rel="icon" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/icon.png`} />
+        <link rel="icon" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/icon-w.png`} />
       </head>
       <body>{children}</body>
     </html>
