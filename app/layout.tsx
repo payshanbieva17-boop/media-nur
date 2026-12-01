@@ -9,6 +9,9 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
+      <head>
+        <link rel="icon" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/icon.png`} />
+      </head>
       <body>{children}</body>
     </html>
   );

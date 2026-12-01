@@ -264,7 +264,7 @@ export default function Home() {
     <div className="shell">
       <aside className="side">
         <div>
-          <div className="logo">МЕДИА НУР</div>
+          <img className="brand" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`} alt="Медиа НУР" />
           <div className="sub">Учёт заявок</div>
         </div>
         <nav className="nav">
