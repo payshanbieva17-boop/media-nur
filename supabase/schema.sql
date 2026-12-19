@@ -4,7 +4,7 @@
 create table if not exists public.people (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
-  direction text check (direction in ('Фото', 'Видео и рилс', 'SMM и тексты', 'Дизайн')),
+  direction text check (direction in ('Фото', 'Видео и рилс', 'SMM', 'Копирайт', 'Дизайн')),
   created_at timestamptz not null default now()
 );
 
@@ -13,7 +13,7 @@ create table if not exists public.requests (
   event_date date not null,
   title text not null,
   committee text not null,
-  kind text not null check (kind in ('Фото', 'Рилс', 'Репортаж', 'Дизайн', 'SMM и тексты')),
+  kind text not null check (kind in ('Фото', 'Рилс', 'Репортаж', 'Дизайн', 'SMM', 'Копирайт')),
   assignee_id uuid references public.people(id) on delete set null,
   status text not null default 'Новая'
     check (status in ('Новая', 'В работе', 'Выполнена', 'Не в срок', 'Отклонена')),
