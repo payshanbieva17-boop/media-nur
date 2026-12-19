@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { configured, supabase } from '../lib/supabase';
+import { CalendarPage, ContentPage } from './planner';
 
 type Person = { id: string; name: string; direction: string | null };
 type PersonForm = { id?: string; name: string; direction: string; fromRequest?: boolean };
@@ -71,7 +72,7 @@ function emptyForm(): Form {
 }
 
 export default function Home() {
-  const [tab, setTab] = useState<'list' | 'stats' | 'people'>('list');
+  const [tab, setTab] = useState<'list' | 'stats' | 'people' | 'content' | 'calendar'>('list');
   const [month, setMonth] = useState(currentMonth());
   const [kindFilter, setKindFilter] = useState('Все');
   const [reqs, setReqs] = useState<Req[]>([]);
@@ -271,6 +272,8 @@ export default function Home() {
           <button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>Заявки</button>
           <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>Статистика за месяц</button>
           <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>Исполнители</button>
+          <button className={tab === 'content' ? 'on' : ''} onClick={() => setTab('content')}>Контент-план</button>
+          <button className={tab === 'calendar' ? 'on' : ''} onClick={() => setTab('calendar')}>Календарь мероприятий</button>
         </nav>
         <div className="sub" style={{ lineHeight: 1.5 }}>
           {canEdit ? (
@@ -295,7 +298,7 @@ export default function Home() {
 
         <div className="head">
           <div>
-            <h1>{tab === 'list' ? 'Заявки на съёмку' : tab === 'stats' ? 'Статистика за месяц' : 'Исполнители'}</h1>
+            <h1>{tab === 'list' ? 'Заявки на съёмку' : tab === 'stats' ? 'Статистика за месяц' : tab === 'content' ? 'Контент-план' : tab === 'calendar' ? 'Календарь мероприятий' : 'Исполнители'}</h1>
             <div className="muted">{tab === 'people' ? 'Команда и направления' : monthTitle(month)}</div>
           </div>
           <div className="row">
@@ -340,6 +343,9 @@ export default function Home() {
             {canEdit && <div className="muted">Нажми на строку, чтобы изменить заявку или назначить исполнителя.</div>}
           </>
         )}
+
+        {tab === 'calendar' && <CalendarPage month={month} canEdit={canEdit} onError={setError} />}
+        {tab === 'content' && <ContentPage month={month} canEdit={canEdit} people={people} onError={setError} />}
 
         {tab === 'people' && (
           <div className="card scroll">
