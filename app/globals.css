@@ -105,3 +105,11 @@ tr.click:hover { background: #FBF6F4; }
   .cal-ev { font-size: 11px; padding: 1px 3px; }
   .cal-num { font-size: 11px; }
 }
+
+.ev-list { display: flex; flex-direction: column; gap: 6px; }
+.ev-row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #E6DDD9; border-radius: 10px; padding: 10px 14px; }
+.ev-row.click { cursor: pointer; }
+.ev-row.click:hover { background: #FBF6F4; }
+.ev-date { min-width: 96px; font-weight: 700; color: #CF1216; }
+.ev-title { flex: 1; }
+.ev-tag { background: #E4F3DC; color: #1F5A09; border-radius: 12px; padding: 3px 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }

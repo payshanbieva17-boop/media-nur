@@ -107,6 +107,7 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
     return m;
   }, [events]);
 
+  const monthEvents = useMemo(() => events.filter((e) => e.event_date.startsWith(month)), [events, month]);
   const blanks = weekdayIdx(`${month}-01`);
   const n = daysInMonth(month);
   const today = todayIso();
@@ -172,6 +173,21 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
         <span><i style={{ background: '#40AE0F' }} />Нужна съёмка</span>
       </div>
       {canEdit && <div className="muted">Нажми на день, чтобы добавить мероприятие, или на мероприятие, чтобы изменить.</div>}
+
+      <h2 style={{ fontSize: 20, margin: '22px 0 8px' }}>Мероприятия — {monthTitle(month)}</h2>
+      {monthEvents.length === 0 ? (
+        <div className="muted">В этом месяце мероприятий пока нет.</div>
+      ) : (
+        <div className="ev-list">
+          {monthEvents.map((e) => (
+            <div key={e.id} className={'ev-row' + (canEdit ? ' click' : '')} onClick={() => openEdit(e)}>
+              <div className="ev-date">{shortDay(e.event_date)}</div>
+              <div className="ev-title">{e.title}{e.note ? <span className="muted"> · {e.note}</span> : null}</div>
+              {e.shoot && <span className="ev-tag">Нужна съёмка</span>}
+            </div>
+          ))}
+        </div>
+      )}
 
       {form && (
         <div className="overlay" onClick={() => setForm(null)}>
