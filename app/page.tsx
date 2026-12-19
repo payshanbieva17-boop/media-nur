@@ -58,6 +58,11 @@ function currentMonth() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
+function shiftMonth(m: string, delta: number) {
+  const [y, mm] = m.split('-').map(Number);
+  const d = new Date(y, mm - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
 function monthTitle(m: string) {
   const [y, mm] = m.split('-');
   return `${MONTHS[Number(mm) - 1]} ${y}`;
@@ -300,7 +305,12 @@ export default function Home() {
             <div className="muted">{tab === 'people' ? 'Команда и направления' : monthTitle(month)}</div>
           </div>
           <div className="row">
+            {tab === 'calendar' && ['2026', '2027'].map((y) => (
+              <button key={y} className={'chip' + (month.startsWith(y) ? ' on' : '')} onClick={() => setMonth(`${y}-${month.slice(5)}`)}>{y}</button>
+            ))}
+            {tab !== 'people' && <button className="btn ghost" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Предыдущий месяц">‹</button>}
             {tab !== 'people' && <input className="field" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} style={{ width: 180 }} aria-label="Месяц" />}
+            {tab !== 'people' && <button className="btn ghost" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Следующий месяц">›</button>}
             {tab === 'people' && canEdit && <button className="btn" onClick={() => openNewPerson()}>+ Исполнитель</button>}
             {tab === 'list' && canEdit && <button className="btn" onClick={openNew}>+ Новая заявка</button>}
             {tab === 'stats' && <button className="btn ghost" onClick={exportCsv}>Скачать отчёт (CSV)</button>}
