@@ -10,3 +10,7 @@ alter table public.requests drop constraint if exists requests_kind_check;
 update public.requests set kind = 'Монтаж' where kind = 'Репортаж';
 alter table public.requests add constraint requests_kind_check
   check (kind in ('Фото', 'Рилс', 'Монтаж', 'Дизайн', 'SMM', 'Копирайт'));
+
+-- Комитет в календаре и контент-плане
+alter table public.events add column if not exists committee text;
+alter table public.content_posts add column if not exists committee text;

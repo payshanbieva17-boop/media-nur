@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { configured, supabase } from '../lib/supabase';
+import { COMMITTEES } from './committees';
 
 type Person = { id: string; name: string; direction: string | null };
-type Ev = { id: string; event_date: string; title: string; shoot: boolean; note: string | null };
-type EvForm = { id?: string; event_date: string; title: string; shoot: boolean; note: string };
+type Ev = { id: string; event_date: string; title: string; shoot: boolean; note: string | null; committee: string | null };
+type EvForm = { id?: string; event_date: string; title: string; shoot: boolean; note: string; committee: string };
 type Post = {
   id: string;
   post_date: string;
@@ -16,6 +17,7 @@ type Post = {
   status: string;
   link: string | null;
   note: string | null;
+  committee: string | null;
 };
 type PostForm = {
   id?: string;
@@ -27,10 +29,11 @@ type PostForm = {
   status: string;
   link: string;
   note: string;
+  committee: string;
 };
 
 const PLATFORMS = ['Instagram', 'Telegram', 'VK', 'YouTube', 'Другое'];
-const FORMATS = ['Пост', 'Карусель', 'Рилс', 'Сторис', 'Видео'];
+const FORMATS = ['Пост', 'Карусель', 'Рилс', 'Сторис', 'Видео', 'Афиша'];
 const POST_STATUSES = ['Идея', 'В работе', 'Готово', 'Вышло'];
 const POST_COLORS: Record<string, { bg: string; fg: string }> = {
   'Идея': { bg: '#EFEFEF', fg: '#444444' },
@@ -113,16 +116,16 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
   const today = todayIso();
 
   function openNew(date: string) {
-    if (canEdit) setForm({ event_date: date, title: '', shoot: false, note: '' });
+    if (canEdit) setForm({ event_date: date, title: '', shoot: false, note: '', committee: '' });
   }
   function openEdit(e: Ev) {
-    if (canEdit) setForm({ id: e.id, event_date: e.event_date, title: e.title, shoot: e.shoot, note: e.note || '' });
+    if (canEdit) setForm({ id: e.id, event_date: e.event_date, title: e.title, shoot: e.shoot, note: e.note || '', committee: e.committee || '' });
   }
   async function save() {
     if (!form) return;
     if (!form.title.trim()) return onError('Напиши название мероприятия');
     setBusy(true);
-    const payload = { event_date: form.event_date, title: form.title.trim(), shoot: form.shoot, note: form.note.trim() || null };
+    const payload = { event_date: form.event_date, title: form.title.trim(), shoot: form.shoot, note: form.note.trim() || null, committee: form.committee || null };
     const { error } = form.id
       ? await supabase.from('events').update(payload).eq('id', form.id)
       : await supabase.from('events').insert(payload);
@@ -155,7 +158,7 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
                 <div
                   key={e.id}
                   className={'cal-ev' + (e.shoot ? ' shoot' : '')}
-                  title={e.title}
+                  title={[e.title, e.committee].filter(Boolean).join(' · ')}
                   onClick={(ev) => {
                     ev.stopPropagation();
                     openEdit(e);
@@ -182,7 +185,7 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
           {monthEvents.map((e) => (
             <div key={e.id} className={'ev-row' + (canEdit ? ' click' : '')} onClick={() => openEdit(e)}>
               <div className="ev-date">{shortDay(e.event_date)}</div>
-              <div className="ev-title">{e.title}{e.note ? <span className="muted"> · {e.note}</span> : null}</div>
+              <div className="ev-title">{e.title}{e.committee ? <span className="muted"> · {e.committee}</span> : null}{e.note ? <span className="muted"> · {e.note}</span> : null}</div>
               {e.shoot && <span className="ev-tag">Нужна съёмка</span>}
             </div>
           ))}
@@ -195,6 +198,12 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
             <strong style={{ fontSize: 20 }}>{form.id ? 'Мероприятие' : 'Новое мероприятие'}</strong>
             <label>Название
               <input className="field" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </label>
+            <label>Комитет
+              <select className="field" value={form.committee} onChange={(e) => setForm({ ...form, committee: e.target.value })}>
+                <option value="">не указан</option>
+                {COMMITTEES.map((c) => <option key={c}>{c}</option>)}
+              </select>
             </label>
             <label>Дата
               <input className="field" type="date" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} />
@@ -264,7 +273,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
   }
 
   function openNew(date: string) {
-    if (canEdit) setForm({ post_date: date, title: '', platform: PLATFORMS[0], format: FORMATS[0], assignee_id: '', status: 'Идея', link: '', note: '' });
+    if (canEdit) setForm({ post_date: date, title: '', platform: PLATFORMS[0], format: FORMATS[0], assignee_id: '', status: 'Идея', link: '', note: '', committee: '' });
   }
   function openEdit(p: Post) {
     if (canEdit)
@@ -278,6 +287,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
         status: p.status,
         link: p.link || '',
         note: p.note || '',
+        committee: p.committee || '',
       });
   }
   async function save() {
@@ -293,6 +303,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
       status: form.status,
       link: form.link.trim() || null,
       note: form.note.trim() || null,
+      committee: form.committee || null,
     };
     const { error } = form.id
       ? await supabase.from('content_posts').update(payload).eq('id', form.id)
@@ -358,7 +369,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
                       <span className="badge sm" style={{ background: POST_COLORS[p.status]?.bg, color: POST_COLORS[p.status]?.fg }}>{p.status}</span>
                     </div>
                     <span className="muted" style={{ fontSize: 12 }}>
-                      {[p.platform, p.format, nameOf(p.assignee_id)].filter(Boolean).join(' · ')}
+                      {[p.platform, p.format, p.committee, nameOf(p.assignee_id)].filter(Boolean).join(' · ')}
                     </span>
                     {p.link && (
                       <a href={p.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={{ fontSize: 12, color: '#CF1216' }}>Открыть публикацию</a>
@@ -399,6 +410,12 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
             <label>Формат
               <select className="field" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value })}>
                 {FORMATS.map((f) => <option key={f}>{f}</option>)}
+              </select>
+            </label>
+            <label>Комитет
+              <select className="field" value={form.committee} onChange={(e) => setForm({ ...form, committee: e.target.value })}>
+                <option value="">не указан</option>
+                {COMMITTEES.map((c) => <option key={c}>{c}</option>)}
               </select>
             </label>
             <label>Ответственный

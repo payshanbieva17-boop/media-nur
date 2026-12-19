@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { configured, supabase } from '../lib/supabase';
 import { CalendarPage, ContentPage } from './planner';
+import { COMMITTEES } from './committees';
 
 type Person = { id: string; name: string; direction: string | null };
 type PersonForm = { id?: string; name: string; direction: string; fromRequest?: boolean };
@@ -30,20 +31,6 @@ type Form = {
 const DIRECTIONS = ['Фото', 'Видео и рилс', 'SMM', 'Копирайт', 'Дизайн'];
 const KINDS = ['Фото', 'Рилс', 'Монтаж', 'Дизайн', 'SMM', 'Копирайт'];
 const STATUSES = ['Новая', 'В работе', 'Выполнена', 'Не в срок', 'Отклонена'];
-const COMMITTEES = [
-  'Комитет по спорту и молодежи',
-  'Комитет по культуре и искусству',
-  'Комитет по правовым вопросам',
-  'Комитет по коммуникациям (медиа Нур)',
-  'Комитет по делам женщин',
-  'Комитет по экономическому планированию',
-  'Комитет по здравоохранению',
-  'Комитет по социальным вопросам',
-  'Комитет по образованию',
-  'Комитет по человеческим ресурсам и волонтерам',
-  'ИТРЕБ',
-  'Инициативная заявка (НУР Медиа)',
-];
 const STATUS_COLORS: Record<string, { bg: string; fg: string }> = {
   'Новая': { bg: '#EFE9F7', fg: '#4A2F7A' },
   'В работе': { bg: '#E3EBF8', fg: '#27498A' },
