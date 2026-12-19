@@ -32,7 +32,7 @@ type PostForm = {
   committee: string;
 };
 
-const PLATFORMS = ['Instagram', 'Telegram', 'VK', 'YouTube', 'Другое'];
+const PLATFORMS = ['Instagram', 'Telegram', 'VK', 'YouTube', 'MAX', 'Другое'];
 const FORMATS = ['Пост', 'Карусель', 'Рилс', 'Сторис', 'Видео', 'Афиша'];
 const POST_STATUSES = ['Идея', 'В работе', 'Готово', 'Вышло'];
 const POST_COLORS: Record<string, { bg: string; fg: string }> = {
@@ -261,7 +261,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
     return (id: string | null) => (id ? m.get(id) || '' : '');
   }, [people]);
 
-  const visible = useMemo(() => posts.filter((p) => platform === 'Все' || p.platform === platform), [posts, platform]);
+  const visible = useMemo(() => posts.filter((p) => platform === 'Все' || p.platform.split(', ').includes(platform)), [posts, platform]);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(week, i)), [week]);
   const weekPosts = useMemo(() => visible.filter((p) => p.post_date >= days[0] && p.post_date <= days[6]), [visible, days]);
   const weekEvents = events.filter((e) => e.event_date >= days[0] && e.event_date <= days[6]);
@@ -371,6 +371,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
                     <span className="muted" style={{ fontSize: 12 }}>
                       {[p.platform, p.format, p.committee, nameOf(p.assignee_id)].filter(Boolean).join(' · ')}
                     </span>
+                    {p.note && <span className="muted" style={{ fontSize: 12, whiteSpace: 'pre-line' }}>{p.note}</span>}
                     {p.link && (
                       <a href={p.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={{ fontSize: 12, color: '#CF1216' }}>Открыть публикацию</a>
                     )}
@@ -402,11 +403,21 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
             <label>Дата выхода
               <input className="field" type="date" value={form.post_date} onChange={(e) => setForm({ ...form, post_date: e.target.value })} />
             </label>
-            <label>Площадка
-              <select className="field" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })}>
-                {PLATFORMS.map((p) => <option key={p}>{p}</option>)}
-              </select>
-            </label>
+            <div>
+              <span className="muted" style={{ fontSize: 14 }}>Площадки</span>
+              <div className="row" style={{ marginTop: 6 }}>
+                {PLATFORMS.map((p) => {
+                  const cur = form.platform.split(', ').filter(Boolean);
+                  const on = cur.includes(p);
+                  return (
+                    <button key={p} type="button" className={'chip' + (on ? ' on' : '')} onClick={() => {
+                      const next = on ? cur.filter((x) => x !== p) : PLATFORMS.filter((x) => x === p || cur.includes(x));
+                      setForm({ ...form, platform: next.join(', ') });
+                    }}>{p}</button>
+                  );
+                })}
+              </div>
+            </div>
             <label>Формат
               <select className="field" value={form.format} onChange={(e) => setForm({ ...form, format: e.target.value })}>
                 {FORMATS.map((f) => <option key={f}>{f}</option>)}
