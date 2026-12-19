@@ -266,7 +266,6 @@ export default function Home() {
       <aside className="side">
         <div>
           <img className="brand" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo-w.png`} alt="Медиа НУР" />
-          <div className="sub">Учёт заявок</div>
         </div>
         <nav className="nav">
           <button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>Заявки</button>
