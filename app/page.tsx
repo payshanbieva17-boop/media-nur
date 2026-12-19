@@ -140,8 +140,7 @@ export default function Home() {
       p.kinds.set(r.kind, (p.kinds.get(r.kind) || 0) + 1);
       byPerson.set(n, p);
       byKind.set(r.kind, (byKind.get(r.kind) || 0) + 1);
-      const d = dirOf(r.assignee_id);
-      byDirection.set(d, (byDirection.get(d) || 0) + 1);
+      dirOf(r.assignee_id).split(', ').forEach((d) => byDirection.set(d, (byDirection.get(d) || 0) + 1));
     });
     monthReqs.forEach((r) => byCommittee.set(r.committee, (byCommittee.get(r.committee) || 0) + 1));
     return {
@@ -474,12 +473,28 @@ export default function Home() {
             <label>Имя
               <input className="field" value={personForm.name} onChange={(e) => setPersonForm({ ...personForm, name: e.target.value })} />
             </label>
-            <label>Направление
-              <select className="field" value={personForm.direction} onChange={(e) => setPersonForm({ ...personForm, direction: e.target.value })}>
-                <option value="">не указано</option>
-                {DIRECTIONS.map((d) => <option key={d}>{d}</option>)}
-              </select>
-            </label>
+            <div>
+              <div className="muted" style={{ marginBottom: 6 }}>Направления (можно несколько)</div>
+              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                {DIRECTIONS.map((d) => {
+                  const cur = personForm.direction ? personForm.direction.split(', ') : [];
+                  const on = cur.includes(d);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      className={on ? 'btn' : 'btn ghost'}
+                      onClick={() => {
+                        const next = DIRECTIONS.filter((x) => (x === d ? !on : cur.includes(x)));
+                        setPersonForm({ ...personForm, direction: next.join(', ') });
+                      }}
+                    >
+                      {d}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             {error && <div className="err">{error}</div>}
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <div className="row">
