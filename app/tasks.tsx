@@ -27,7 +27,6 @@ type TaskForm = {
   task_date: string;
 };
 
-const DIRECTIONS = ['Фото', 'Видео и рилс', 'SMM', 'Копирайт', 'Дизайн'];
 const STATUSES = ['Новая', 'В работе', 'На проверке', 'Готово'];
 const PRIORITIES = ['Обычная', 'Важная', 'Срочная'];
 const COLORS: Record<string, { bg: string; fg: string }> = {
@@ -68,21 +67,6 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
     const m = new Map(people.map((p) => [p.id, p.name]));
     return (id: string | null) => (id ? m.get(id) || '' : '');
   }, [people]);
-
-  // Исполнители, сгруппированные по направлениям (у человека может быть несколько).
-  const groups = useMemo(() => {
-    const dirs = (p: Person) => (p.direction || '').split(', ').filter(Boolean);
-    const g = DIRECTIONS.map((d) => ({ d, list: people.filter((p) => dirs(p).includes(d)) })).filter((x) => x.list.length);
-    const none = people.filter((p) => dirs(p).length === 0);
-    if (none.length) g.push({ d: 'Без направления', list: none });
-    return g;
-  }, [people]);
-  const dirOf = (id: string | null) => people.find((p) => p.id === id)?.direction || '';
-  const peopleOptions = groups.map((g) => (
-    <optgroup key={g.d} label={g.d}>
-      {g.list.map((p) => <option key={g.d + p.id} value={p.id}>{p.name}</option>)}
-    </optgroup>
-  ));
 
   const today = todayIso();
   const match = (t: Task) => (status === 'Все' || t.status === status) && (!who || t.assignee_id === who);
@@ -162,10 +146,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
             <button className="addpost" style={{ marginLeft: 8, display: 'inline' }} title="Добавить подзадачу" onClick={(e) => { e.stopPropagation(); openNew(t.id); }}>+</button>
           )}
         </td>
-        <td>
-          <div style={{ fontWeight: 600 }}>{nameOf(t.assignee_id)}</div>
-          {dirOf(t.assignee_id) && <div className="muted" style={{ fontSize: 12 }}>{dirOf(t.assignee_id)}</div>}
-        </td>
+        <td>{nameOf(t.assignee_id)}</td>
         <td style={{ fontSize: 13, color: '#4F4548', whiteSpace: 'pre-line' }}>{t.note}</td>
         <td style={{ whiteSpace: 'nowrap', color: late ? '#CF1216' : undefined, fontWeight: late ? 700 : 400 }}>{t.deadline ? fmt(t.deadline) : ''}</td>
         <td>
@@ -201,7 +182,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
         ))}
         <select className="field" style={{ width: 'auto' }} value={who} onChange={(e) => setWho(e.target.value)} aria-label="Исполнитель">
           <option value="">все исполнители</option>
-          {peopleOptions}
+          {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         {canEdit && <button className="btn" onClick={() => openNew()}>+ Задача</button>}
       </div>
@@ -243,7 +224,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
             <label>Исполнитель
               <select className="field" value={form.assignee_id} onChange={(e) => setForm({ ...form, assignee_id: e.target.value })}>
                 <option value="">не назначен</option>
-                {peopleOptions}
+                {people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.direction ? ` · ${p.direction}` : ''}</option>)}
               </select>
             </label>
             <label>Статус
