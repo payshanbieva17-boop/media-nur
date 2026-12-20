@@ -13,6 +13,7 @@ type Task = {
   priority: string;
   deadline: string | null;
   note: string | null;
+  task_date: string;
 };
 type TaskForm = {
   id?: string;
@@ -23,6 +24,7 @@ type TaskForm = {
   priority: string;
   deadline: string;
   note: string;
+  task_date: string;
 };
 
 const STATUSES = ['Новая', 'В работе', 'На проверке', 'Готово'];
@@ -77,7 +79,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
   const overdue = tasks.filter((t) => t.deadline && t.deadline < today && t.status !== 'Готово').length;
 
   function openNew(parent = '') {
-    if (canEdit) setForm({ parent_id: parent, title: '', assignee_id: '', status: 'Новая', priority: 'Обычная', deadline: '', note: '' });
+    if (canEdit) setForm({ parent_id: parent, title: '', assignee_id: '', status: 'Новая', priority: 'Обычная', deadline: '', note: '', task_date: todayIso() });
   }
   function openEdit(t: Task) {
     if (canEdit)
@@ -90,6 +92,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
         priority: t.priority,
         deadline: t.deadline || '',
         note: t.note || '',
+        task_date: t.task_date || todayIso(),
       });
   }
   async function save() {
@@ -104,6 +107,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
       priority: form.priority,
       deadline: form.deadline || null,
       note: form.note.trim() || null,
+      task_date: form.task_date || todayIso(),
     };
     const { error } = form.id
       ? await supabase.from('tasks').update(payload).eq('id', form.id)
@@ -133,7 +137,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
     const late = t.deadline && t.deadline < today && t.status !== 'Готово';
     return (
       <tr className={canEdit ? 'click' : ''} onClick={() => openEdit(t)} style={sub ? { background: '#FCFAF9' } : undefined}>
-        <td className="muted" style={{ whiteSpace: 'nowrap', color: late ? '#CF1216' : undefined, fontWeight: late ? 700 : 400 }}>{t.deadline ? fmt(t.deadline) : ''}</td>
+        <td className="muted" style={{ whiteSpace: 'nowrap' }}>{t.task_date ? fmt(t.task_date) : ''}</td>
         <td style={{ fontWeight: sub ? 400 : 600, paddingLeft: sub ? 36 : 16 }}>
           {sub && <span className="muted">↳ </span>}
           <span style={{ textDecoration: t.status === 'Готово' ? 'line-through' : 'none' }}>{t.title}</span>
@@ -144,6 +148,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
         </td>
         <td>{nameOf(t.assignee_id)}</td>
         <td style={{ fontSize: 13, color: '#4F4548', whiteSpace: 'pre-line' }}>{t.note}</td>
+        <td style={{ whiteSpace: 'nowrap', color: late ? '#CF1216' : undefined, fontWeight: late ? 700 : 400 }}>{t.deadline ? fmt(t.deadline) : ''}</td>
         <td>
           {canEdit ? (
             <select
@@ -185,7 +190,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
       <div className="card scroll">
         <table>
           <thead>
-            <tr><th>Дата</th><th>Задача</th><th>Исполнитель</th><th>Комментарий</th><th>Статус</th></tr>
+            <tr><th>Дата</th><th>Задача</th><th>Исполнитель</th><th>Комментарий</th><th>Срок</th><th>Статус</th></tr>
           </thead>
           <tbody>
             {roots.flatMap((t) => {
@@ -198,7 +203,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
               ];
             })}
             {roots.length === 0 && (
-              <tr><td colSpan={5} className="muted" style={{ padding: 28 }}>Задач пока нет{canEdit ? ' — нажми «+ Задача»' : ''}.</td></tr>
+              <tr><td colSpan={6} className="muted" style={{ padding: 28 }}>Задач пока нет{canEdit ? ' — нажми «+ Задача»' : ''}.</td></tr>
             )}
           </tbody>
         </table>
@@ -212,6 +217,9 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
             {form.parent_id && <span className="muted" style={{ fontSize: 13 }}>Вложена в: {tasks.find((x) => x.id === form.parent_id)?.title}</span>}
             <label>Задача
               <input className="field" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </label>
+            <label>Дата
+              <input className="field" type="date" value={form.task_date} onChange={(e) => setForm({ ...form, task_date: e.target.value })} />
             </label>
             <label>Исполнитель
               <select className="field" value={form.assignee_id} onChange={(e) => setForm({ ...form, assignee_id: e.target.value })}>
@@ -229,7 +237,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
                 {PRIORITIES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>
-            <label>Дата (срок)
+            <label>Срок
               <input className="field" type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
             </label>
             <label>Комментарий
