@@ -266,7 +266,7 @@ export default function Home() {
           <button className={tab === 'people' ? 'on' : ''} onClick={() => setTab('people')}>Исполнители</button>
           <button className={tab === 'content' ? 'on' : ''} onClick={() => setTab('content')}>Контент-план</button>
           <button className={tab === 'calendar' ? 'on' : ''} onClick={() => setTab('calendar')}>Календарь мероприятий</button>
-          <button className={tab === 'team' ? 'on' : ''} onClick={() => setTab('team')}>Структура и задачи</button>
+          <button className={tab === 'team' ? 'on' : ''} onClick={() => setTab('team')}>Структура</button>
           <button className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>Задачи</button>
         </nav>
         <div className="sub" style={{ lineHeight: 1.5 }}>
@@ -292,7 +292,7 @@ export default function Home() {
 
         <div className="head">
           <div>
-            <h1>{tab === 'list' ? 'Заявки на съёмку' : tab === 'stats' ? 'Статистика за месяц' : tab === 'content' ? 'Контент-план' : tab === 'calendar' ? 'Календарь мероприятий' : tab === 'team' ? 'Структура и задачи' : tab === 'tasks' ? 'Задачи' : 'Исполнители'}</h1>
+            <h1>{tab === 'list' ? 'Заявки на съёмку' : tab === 'stats' ? 'Статистика за месяц' : tab === 'content' ? 'Контент-план' : tab === 'calendar' ? 'Календарь мероприятий' : tab === 'team' ? 'Структура' : tab === 'tasks' ? 'Задачи' : 'Исполнители'}</h1>
             <div className="muted">{tab === 'people' ? 'Команда и направления' : tab === 'team' ? 'Кто за что отвечает' : tab === 'tasks' ? 'Кто что делает и в каком статусе' : monthTitle(month)}</div>
           </div>
           <div className="row">
