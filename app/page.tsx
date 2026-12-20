@@ -348,6 +348,29 @@ export default function Home() {
         {tab === 'tasks' && <TasksPage canEdit={canEdit} people={people} onError={setError} />}
         {tab === 'content' && <ContentPage month={month} canEdit={canEdit} people={people} onError={setError} />}
 
+        {tab === 'people' && (() => {
+          const counts = [...DIRECTIONS.map((d) => [d, people.filter((p) => (p.direction || '').split(', ').includes(d)).length] as [string, number]),
+            ['Без направления', people.filter((p) => !p.direction).length] as [string, number]].filter(([d, n]) => n > 0 || d !== 'Без направления');
+          const max = Math.max(1, ...counts.map(([, n]) => n));
+          return (
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="between" style={{ alignItems: 'baseline' }}>
+                <strong style={{ fontSize: 18 }}>Исполнители по направлениям</strong>
+                <span className="muted">всего {people.length}</span>
+              </div>
+              {counts.map(([d, n]) => (
+                <div key={d} style={{ display: 'grid', gridTemplateColumns: '130px 1fr 32px', alignItems: 'center', gap: 10, fontSize: 14 }}>
+                  <span>{d}</span>
+                  <div style={{ background: '#F3ECE9', borderRadius: 6, height: 18 }}>
+                    <div style={{ width: `${(n / max) * 100}%`, background: '#CF1216', height: '100%', borderRadius: 6 }} />
+                  </div>
+                  <b style={{ textAlign: 'right' }}>{n}</b>
+                </div>
+              ))}
+              <span className="muted" style={{ fontSize: 12 }}>Если у человека несколько направлений, он учтён в каждом.</span>
+            </div>
+          );
+        })()}
         {tab === 'people' && (
           <div className="card scroll">
             <table style={{ minWidth: 480 }}>
