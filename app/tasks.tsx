@@ -129,16 +129,22 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
     load();
   }
 
-  function Row({ t, sub }: { t: Task; sub?: boolean }) {
+  function TRow({ t, sub, extra }: { t: Task; sub?: boolean; extra?: string }) {
     const late = t.deadline && t.deadline < today && t.status !== 'Готово';
     return (
-      <div
-        className={'post' + (canEdit ? ' click' : '')}
-        style={sub ? { marginLeft: 22, background: '#FCFAF9' } : undefined}
-        onClick={() => openEdit(t)}
-      >
-        <div className="between" style={{ alignItems: 'center', gap: 8 }}>
-          <b style={{ fontSize: sub ? 14 : 16, textDecoration: t.status === 'Готово' ? 'line-through' : 'none' }}>{t.title}</b>
+      <tr className={canEdit ? 'click' : ''} onClick={() => openEdit(t)} style={sub ? { background: '#FCFAF9' } : undefined}>
+        <td className="muted" style={{ whiteSpace: 'nowrap', color: late ? '#CF1216' : undefined, fontWeight: late ? 700 : 400 }}>{t.deadline ? fmt(t.deadline) : ''}</td>
+        <td style={{ fontWeight: sub ? 400 : 600, paddingLeft: sub ? 36 : 16 }}>
+          {sub && <span className="muted">↳ </span>}
+          <span style={{ textDecoration: t.status === 'Готово' ? 'line-through' : 'none' }}>{t.title}</span>
+          {extra && <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}> · {extra}</span>}
+          {canEdit && !sub && (
+            <button className="addpost" style={{ marginLeft: 8, display: 'inline' }} title="Добавить подзадачу" onClick={(e) => { e.stopPropagation(); openNew(t.id); }}>+</button>
+          )}
+        </td>
+        <td>{nameOf(t.assignee_id)}</td>
+        <td style={{ fontSize: 13, color: '#4F4548', whiteSpace: 'pre-line' }}>{t.note}</td>
+        <td>
           {canEdit ? (
             <select
               className="field"
@@ -147,22 +153,13 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => setTaskStatus(t, e.target.value)}
             >
-              {STATUSES.map((s) => <option key={s}>{s}</option>)}
+              {STATUSES.map((x) => <option key={x}>{x}</option>)}
             </select>
           ) : (
-            <span className="badge sm" style={{ background: COLORS[t.status]?.bg, color: COLORS[t.status]?.fg }}>{t.status}</span>
+            <span className="badge" style={{ background: COLORS[t.status]?.bg, color: COLORS[t.status]?.fg }}>{t.status}</span>
           )}
-        </div>
-        <span className="muted" style={{ fontSize: 13 }}>
-          {[nameOf(t.assignee_id) || 'без исполнителя', t.priority !== 'Обычная' ? t.priority : '']
-            .filter(Boolean)
-            .join(' · ')}
-          {t.deadline && (
-            <span style={{ color: late ? '#CF1216' : undefined, fontWeight: late ? 700 : 400 }}> · срок {fmt(t.deadline)}{late ? ' (просрочено)' : ''}</span>
-          )}
-        </span>
-        {t.note && <span className="muted" style={{ fontSize: 13, whiteSpace: 'pre-line' }}>{t.note}</span>}
-      </div>
+        </td>
+      </tr>
     );
   }
 
@@ -185,21 +182,28 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
         {canEdit && <button className="btn" onClick={() => openNew()}>+ Задача</button>}
       </div>
 
-      {roots.length === 0 && <div className="card muted">Задач пока нет{canEdit ? ' — нажми «+ Задача»' : ''}.</div>}
-      {roots.map((t) => {
-        const subs = subsOf(t.id);
-        const doneSubs = subs.filter((s) => s.status === 'Готово').length;
-        return (
-          <div key={t.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <Row t={t} />
-            {subs.length > 0 && <span className="muted" style={{ fontSize: 12, marginLeft: 22 }}>Подзадачи: {doneSubs} из {subs.length}</span>}
-            {subs.filter((s) => match(s) || match(t)).map((s) => <Row key={s.id} t={s} sub />)}
-            {canEdit && (
-              <button className="addpost" style={{ marginLeft: 22 }} onClick={() => openNew(t.id)}>+ подзадача</button>
+      <div className="card scroll">
+        <table>
+          <thead>
+            <tr><th>Дата</th><th>Задача</th><th>Исполнитель</th><th>Комментарий</th><th>Статус</th></tr>
+          </thead>
+          <tbody>
+            {roots.flatMap((t) => {
+              const subs = subsOf(t.id).filter((x) => match(x) || match(t));
+              const all = subsOf(t.id);
+              const doneSubs = all.filter((x) => x.status === 'Готово').length;
+              return [
+                <TRow key={t.id} t={t} extra={all.length ? `подзадачи ${doneSubs}/${all.length}` : ''} />,
+                ...subs.map((x) => <TRow key={x.id} t={x} sub />),
+              ];
+            })}
+            {roots.length === 0 && (
+              <tr><td colSpan={5} className="muted" style={{ padding: 28 }}>Задач пока нет{canEdit ? ' — нажми «+ Задача»' : ''}.</td></tr>
             )}
-          </div>
-        );
-      })}
+          </tbody>
+        </table>
+      </div>
+      {canEdit && <div className="muted">Нажми на строку, чтобы изменить задачу. «+» рядом с задачей добавляет подзадачу.</div>}
 
       {form && (
         <div className="overlay" onClick={() => setForm(null)}>
@@ -225,7 +229,7 @@ export default function TasksPage({ canEdit, people, onError }: { canEdit: boole
                 {PRIORITIES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </label>
-            <label>Срок
+            <label>Дата (срок)
               <input className="field" type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
             </label>
             <label>Комментарий
