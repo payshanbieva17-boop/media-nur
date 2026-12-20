@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { configured, supabase } from '../lib/supabase';
 import { CalendarPage, ContentPage } from './planner';
 import TeamPage from './team';
+import TasksPage from './tasks';
 import { COMMITTEES } from './committees';
 
 type Person = { id: string; name: string; direction: string | null };
@@ -65,7 +66,7 @@ function emptyForm(): Form {
 }
 
 export default function Home() {
-  const [tab, setTab] = useState<'list' | 'stats' | 'people' | 'content' | 'calendar' | 'team'>('list');
+  const [tab, setTab] = useState<'list' | 'stats' | 'people' | 'content' | 'calendar' | 'team' | 'tasks'>('list');
   const [month, setMonth] = useState(currentMonth());
   const [kindFilter, setKindFilter] = useState('Все');
   const [reqs, setReqs] = useState<Req[]>([]);
@@ -266,6 +267,7 @@ export default function Home() {
           <button className={tab === 'content' ? 'on' : ''} onClick={() => setTab('content')}>Контент-план</button>
           <button className={tab === 'calendar' ? 'on' : ''} onClick={() => setTab('calendar')}>Календарь мероприятий</button>
           <button className={tab === 'team' ? 'on' : ''} onClick={() => setTab('team')}>Структура и задачи</button>
+          <button className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>Задачи</button>
         </nav>
         <div className="sub" style={{ lineHeight: 1.5 }}>
           {canEdit ? (
@@ -290,16 +292,16 @@ export default function Home() {
 
         <div className="head">
           <div>
-            <h1>{tab === 'list' ? 'Заявки на съёмку' : tab === 'stats' ? 'Статистика за месяц' : tab === 'content' ? 'Контент-план' : tab === 'calendar' ? 'Календарь мероприятий' : tab === 'team' ? 'Структура и задачи' : 'Исполнители'}</h1>
-            <div className="muted">{tab === 'people' ? 'Команда и направления' : tab === 'team' ? 'Кто за что отвечает' : monthTitle(month)}</div>
+            <h1>{tab === 'list' ? 'Заявки на съёмку' : tab === 'stats' ? 'Статистика за месяц' : tab === 'content' ? 'Контент-план' : tab === 'calendar' ? 'Календарь мероприятий' : tab === 'team' ? 'Структура и задачи' : tab === 'tasks' ? 'Задачи' : 'Исполнители'}</h1>
+            <div className="muted">{tab === 'people' ? 'Команда и направления' : tab === 'team' ? 'Кто за что отвечает' : tab === 'tasks' ? 'Кто что делает и в каком статусе' : monthTitle(month)}</div>
           </div>
           <div className="row">
             {tab === 'calendar' && ['2026', '2027'].map((y) => (
               <button key={y} className={'chip' + (month.startsWith(y) ? ' on' : '')} onClick={() => setMonth(`${y}-${month.slice(5)}`)}>{y}</button>
             ))}
-            {tab !== 'people' && tab !== 'team' && <button className="btn ghost" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Предыдущий месяц">‹</button>}
-            {tab !== 'people' && tab !== 'team' && <input className="field" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} style={{ width: 180 }} aria-label="Месяц" />}
-            {tab !== 'people' && tab !== 'team' && <button className="btn ghost" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Следующий месяц">›</button>}
+            {tab !== 'people' && tab !== 'team' && tab !== 'tasks' && <button className="btn ghost" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Предыдущий месяц">‹</button>}
+            {tab !== 'people' && tab !== 'team' && tab !== 'tasks' && <input className="field" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} style={{ width: 180 }} aria-label="Месяц" />}
+            {tab !== 'people' && tab !== 'team' && tab !== 'tasks' && <button className="btn ghost" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Следующий месяц">›</button>}
             {tab === 'people' && canEdit && <button className="btn" onClick={() => openNewPerson()}>+ Исполнитель</button>}
             {tab === 'list' && canEdit && <button className="btn" onClick={openNew}>+ Новая заявка</button>}
             {tab === 'stats' && <button className="btn ghost" onClick={exportCsv}>Скачать отчёт (CSV)</button>}
@@ -343,6 +345,7 @@ export default function Home() {
 
         {tab === 'calendar' && <CalendarPage month={month} canEdit={canEdit} onError={setError} />}
         {tab === 'team' && <TeamPage />}
+        {tab === 'tasks' && <TasksPage canEdit={canEdit} people={people} onError={setError} />}
         {tab === 'content' && <ContentPage month={month} canEdit={canEdit} people={people} onError={setError} />}
 
         {tab === 'people' && (
