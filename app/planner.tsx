@@ -18,6 +18,7 @@ type Post = {
   link: string | null;
   note: string | null;
   committee: string | null;
+  post_time: string | null;
 };
 type PostForm = {
   id?: string;
@@ -30,6 +31,7 @@ type PostForm = {
   link: string;
   note: string;
   committee: string;
+  post_time: string;
 };
 
 const PLATFORMS = ['Instagram', 'Telegram', 'VK', 'YouTube', 'MAX', 'Другое'];
@@ -273,7 +275,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
   }
 
   function openNew(date: string) {
-    if (canEdit) setForm({ post_date: date, title: '', platform: PLATFORMS[0], format: FORMATS[0], assignee_id: '', status: 'Идея', link: '', note: '', committee: '' });
+    if (canEdit) setForm({ post_date: date, title: '', platform: PLATFORMS[0], format: FORMATS[0], assignee_id: '', status: 'Идея', link: '', note: '', committee: '', post_time: '' });
   }
   function openEdit(p: Post) {
     if (canEdit)
@@ -288,6 +290,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
         link: p.link || '',
         note: p.note || '',
         committee: p.committee || '',
+        post_time: (p.post_time || '').slice(0, 5),
       });
   }
   async function save() {
@@ -304,6 +307,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
       link: form.link.trim() || null,
       note: form.note.trim() || null,
       committee: form.committee || null,
+      post_time: form.post_time || null,
     };
     const { error } = form.id
       ? await supabase.from('content_posts').update(payload).eq('id', form.id)
@@ -350,7 +354,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
 
       <div className="week">
         {days.map((iso, i) => {
-          const dp = weekPosts.filter((p) => p.post_date === iso);
+          const dp = weekPosts.filter((p) => p.post_date === iso).sort((a, b) => (a.post_time || '99').localeCompare(b.post_time || '99'));
           const de = weekEvents.filter((e) => e.event_date === iso);
           return (
             <div key={iso} className={'wday' + (iso === today ? ' today' : '')}>
@@ -365,7 +369,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
                 {dp.map((p) => (
                   <div key={p.id} className={'post' + (canEdit ? ' click' : '')} onClick={() => openEdit(p)}>
                     <div className="between" style={{ alignItems: 'center' }}>
-                      <b style={{ fontSize: 14 }}>{p.title}</b>
+                      <b style={{ fontSize: 14 }}>{p.post_time ? <span style={{ color: '#CF1216' }}>{p.post_time.slice(0, 5)} </span> : null}{p.title}</b>
                       <span className="badge sm" style={{ background: POST_COLORS[p.status]?.bg, color: POST_COLORS[p.status]?.fg }}>{p.status}</span>
                     </div>
                     <span className="muted" style={{ fontSize: 12 }}>
@@ -402,6 +406,9 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
             </label>
             <label>Дата выхода
               <input className="field" type="date" value={form.post_date} onChange={(e) => setForm({ ...form, post_date: e.target.value })} />
+            </label>
+            <label>Время выкладки
+              <input className="field" type="time" value={form.post_time} onChange={(e) => setForm({ ...form, post_time: e.target.value })} />
             </label>
             <div>
               <span className="muted" style={{ fontSize: 14 }}>Площадки</span>
