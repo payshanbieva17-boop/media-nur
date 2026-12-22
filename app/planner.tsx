@@ -5,8 +5,8 @@ import { configured, supabase } from '../lib/supabase';
 import { COMMITTEES } from './committees';
 
 type Person = { id: string; name: string; direction: string | null };
-type Ev = { id: string; event_date: string; title: string; shoot: boolean; note: string | null; committee: string | null };
-type EvForm = { id?: string; event_date: string; title: string; shoot: boolean; note: string; committee: string };
+type Ev = { id: string; event_date: string; title: string; shoot: boolean; note: string | null; committee: string | null; time_from: string | null; time_to: string | null };
+type EvForm = { id?: string; event_date: string; title: string; shoot: boolean; note: string; committee: string; time_from: string; time_to: string };
 type Post = {
   id: string;
   post_date: string;
@@ -43,6 +43,11 @@ const POST_COLORS: Record<string, { bg: string; fg: string }> = {
   'Готово': { bg: '#E6F1FB', fg: '#0C447C' },
   'Вышло': { bg: '#EAF3DE', fg: '#27500A' },
 };
+function timeRange(a: string | null, b: string | null) {
+  const f = (t: string | null) => (t || '').slice(0, 5);
+  if (!a) return '';
+  return b ? `${f(a)}–${f(b)}` : f(a);
+}
 const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -118,16 +123,16 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
   const today = todayIso();
 
   function openNew(date: string) {
-    if (canEdit) setForm({ event_date: date, title: '', shoot: false, note: '', committee: '' });
+    if (canEdit) setForm({ event_date: date, title: '', shoot: false, note: '', committee: '', time_from: '', time_to: '' });
   }
   function openEdit(e: Ev) {
-    if (canEdit) setForm({ id: e.id, event_date: e.event_date, title: e.title, shoot: e.shoot, note: e.note || '', committee: e.committee || '' });
+    if (canEdit) setForm({ id: e.id, event_date: e.event_date, title: e.title, shoot: e.shoot, note: e.note || '', committee: e.committee || '', time_from: (e.time_from || '').slice(0, 5), time_to: (e.time_to || '').slice(0, 5) });
   }
   async function save() {
     if (!form) return;
     if (!form.title.trim()) return onError('Напиши название мероприятия');
     setBusy(true);
-    const payload = { event_date: form.event_date, title: form.title.trim(), shoot: form.shoot, note: form.note.trim() || null, committee: form.committee || null };
+    const payload = { event_date: form.event_date, title: form.title.trim(), shoot: form.shoot, note: form.note.trim() || null, committee: form.committee || null, time_from: form.time_from || null, time_to: form.time_to || null };
     const { error } = form.id
       ? await supabase.from('events').update(payload).eq('id', form.id)
       : await supabase.from('events').insert(payload);
@@ -160,13 +165,13 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
                 <div
                   key={e.id}
                   className={'cal-ev' + (e.shoot ? ' shoot' : '')}
-                  title={[e.title, e.committee].filter(Boolean).join(' · ')}
+                  title={[timeRange(e.time_from, e.time_to), e.title, e.committee].filter(Boolean).join(' · ')}
                   onClick={(ev) => {
                     ev.stopPropagation();
                     openEdit(e);
                   }}
                 >
-                  {e.title}
+                  {e.time_from ? <b>{(e.time_from || '').slice(0, 5)} </b> : null}{e.title}
                 </div>
               ))}
             </div>
@@ -187,7 +192,7 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
           {monthEvents.map((e) => (
             <div key={e.id} className={'ev-row' + (canEdit ? ' click' : '')} onClick={() => openEdit(e)}>
               <div className="ev-date">{shortDay(e.event_date)}</div>
-              <div className="ev-title">{e.title}{e.committee ? <span className="muted"> · {e.committee}</span> : null}{e.note ? <span className="muted"> · {e.note}</span> : null}</div>
+              <div className="ev-title">{e.time_from ? <b style={{ color: '#CF1216' }}>{timeRange(e.time_from, e.time_to)} </b> : null}{e.title}{e.committee ? <span className="muted"> · {e.committee}</span> : null}{e.note ? <span className="muted"> · {e.note}</span> : null}</div>
               {e.shoot && <span className="ev-tag">Нужна съёмка</span>}
             </div>
           ))}
@@ -210,6 +215,14 @@ export function CalendarPage({ month, canEdit, onError }: { month: string; canEd
             <label>Дата
               <input className="field" type="date" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} />
             </label>
+            <div className="row" style={{ gap: 12 }}>
+              <label style={{ flex: 1 }}>Начало
+                <input className="field" type="time" value={form.time_from} onChange={(e) => setForm({ ...form, time_from: e.target.value })} />
+              </label>
+              <label style={{ flex: 1 }}>Окончание
+                <input className="field" type="time" value={form.time_to} onChange={(e) => setForm({ ...form, time_to: e.target.value })} />
+              </label>
+            </div>
             <label className="check">
               <input type="checkbox" checked={form.shoot} onChange={(e) => setForm({ ...form, shoot: e.target.checked })} />
               Нужна съёмка
@@ -364,7 +377,7 @@ export function ContentPage({ month, canEdit, people, onError }: { month: string
               </div>
               <div className="wday-b">
                 {de.map((e) => (
-                  <div key={e.id} className={'cal-ev' + (e.shoot ? ' shoot' : '')} title={e.title}>{e.title}</div>
+                  <div key={e.id} className={'cal-ev' + (e.shoot ? ' shoot' : '')} title={e.title}>{e.time_from ? `${(e.time_from || '').slice(0, 5)} ` : ''}{e.title}</div>
                 ))}
                 {dp.map((p) => (
                   <div key={p.id} className={'post' + (canEdit ? ' click' : '')} onClick={() => openEdit(p)}>
