@@ -18,6 +18,7 @@ type Req = {
   assignee_id: string | null;
   status: string;
   note: string | null;
+  due_date: string | null;
 };
 type Form = {
   id?: string;
@@ -28,6 +29,7 @@ type Form = {
   assignee_id: string;
   status: string;
   note: string;
+  due_date: string;
 };
 
 const DIRECTIONS = ['Фото', 'Видео и рилс', 'SMM', 'Копирайт', 'Дизайн'];
@@ -62,7 +64,7 @@ function fmtDate(iso: string) {
 }
 function emptyForm(): Form {
   const today = new Date().toISOString().slice(0, 10);
-  return { event_date: today, title: '', committee: COMMITTEES[0], kind: KINDS[0], assignee_id: '', status: 'Новая', note: '' };
+  return { event_date: today, title: '', committee: COMMITTEES[0], kind: KINDS[0], assignee_id: '', status: 'Новая', note: '', due_date: '' };
 }
 
 export default function Home() {
@@ -163,6 +165,7 @@ export default function Home() {
       assignee_id: r.assignee_id || '',
       status: r.status,
       note: r.note || '',
+      due_date: r.due_date || '',
     });
   }
 
@@ -181,6 +184,7 @@ export default function Home() {
       assignee_id: form.assignee_id || null,
       status: form.status,
       note: form.note.trim() || null,
+      due_date: form.due_date || null,
     };
     const { error: e } = form.id
       ? await supabase.from('requests').update(payload).eq('id', form.id)
@@ -240,12 +244,12 @@ export default function Home() {
   }
 
   function exportCsv() {
-    const head = ['Дата', 'Мероприятие', 'Комитет', 'Вид', 'Исполнитель', 'Статус', 'Комментарий'];
+    const head = ['Дата', 'Мероприятие', 'Комитет', 'Вид', 'Исполнитель', 'Срок выполнения', 'Статус', 'Комментарий'];
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const lines = monthReqs
       .slice()
       .sort((a, b) => a.event_date.localeCompare(b.event_date))
-      .map((r) => [r.event_date, r.title, r.committee, r.kind, nameOf(r.assignee_id), r.status, r.note || ''].map(esc).join(';'));
+      .map((r) => [r.event_date, r.title, r.committee, r.kind, nameOf(r.assignee_id), r.due_date || '', r.status, r.note || ''].map(esc).join(';'));
     const blob = new Blob(['﻿' + [head.map(esc).join(';'), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -318,7 +322,7 @@ export default function Home() {
             <div className="card scroll">
               <table>
                 <thead>
-                  <tr><th>Дата</th><th>Мероприятие</th><th>Комитет</th><th>Вид</th><th>Исполнитель</th><th>Статус</th></tr>
+                  <tr><th>Дата</th><th>Мероприятие</th><th>Комитет</th><th>Вид</th><th>Исполнитель</th><th>Срок</th><th>Статус</th></tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => (
@@ -328,13 +332,14 @@ export default function Home() {
                       <td style={{ fontSize: 13, color: '#4F4548' }}>{r.committee}</td>
                       <td>{r.kind}</td>
                       <td>{nameOf(r.assignee_id)}</td>
+                      <td style={{ whiteSpace: 'nowrap', color: r.due_date && r.due_date < new Date().toISOString().slice(0, 10) && r.status !== 'Выполнена' && r.status !== 'Отклонена' ? '#CF1216' : undefined }}>{r.due_date ? fmtDate(r.due_date) : <span className="muted">—</span>}</td>
                       <td>
                         <span className="badge" style={{ background: STATUS_COLORS[r.status]?.bg, color: STATUS_COLORS[r.status]?.fg }}>{r.status}</span>
                       </td>
                     </tr>
                   ))}
                   {rows.length === 0 && (
-                    <tr><td colSpan={6} className="muted" style={{ padding: 28 }}>В этом месяце заявок пока нет.</td></tr>
+                    <tr><td colSpan={7} className="muted" style={{ padding: 28 }}>В этом месяце заявок пока нет.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -452,6 +457,9 @@ export default function Home() {
             </label>
             <label>Дата мероприятия
               <input className="field" type="date" value={form.event_date} onChange={(e) => setForm({ ...form, event_date: e.target.value })} />
+            </label>
+            <label>Срок выполнения
+              <input className="field" type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
             </label>
             <label>Комитет
               <select className="field" value={form.committee} onChange={(e) => setForm({ ...form, committee: e.target.value })}>
